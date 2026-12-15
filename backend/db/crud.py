@@ -53,12 +53,10 @@ class RiskAssessmentRepo:
 
     @staticmethod
     def get_history(db: Session, unit_id: str, limit: int = 50, desc: bool = False) -> List[RiskAssessment]:
-        query = db.query(RiskAssessment).filter(RiskAssessment.unit_id == unit_id)
-        if desc:
-            query = query.order_by(desc(RiskAssessment.timestamp))
-        else:
-            query = query.order_by(RiskAssessment.timestamp.asc())
-        return query.limit(limit).all()
+        """The unit's most recent `limit` assessments, oldest first (newest first with desc=True)."""
+        rows = (db.query(RiskAssessment).filter(RiskAssessment.unit_id == unit_id)
+                .order_by(RiskAssessment.timestamp.desc()).limit(limit).all())
+        return rows if desc else rows[::-1]
 
     @staticmethod
     def get_all_recent(db: Session, limit: int = 100) -> List[RiskAssessment]:
@@ -341,11 +339,12 @@ def get_all_features_for_unit(
     unit = UnitRepo.get_by_name(db, unit_name)
     if not unit:
         return []
+    # the most recent `limit` assessments, put back in time order
     assessments = db.query(RiskAssessment).options(
         joinedload(RiskAssessment.sensor_reading)
     ).filter(
         RiskAssessment.unit_id == unit.id
-    ).order_by(RiskAssessment.timestamp.asc()).limit(limit).all()
+    ).order_by(RiskAssessment.timestamp.desc()).limit(limit).all()[::-1]
     if not assessments:
         return []
     sensor_ids = [ra.sensor_reading_id for ra in assessments if ra.sensor_reading_id]
@@ -616,7 +615,8 @@ def get_aligned_features_and_risk(
         limit: int = 500
 ) -> Tuple[List[Dict[str, Any]], List[float]]:
     """
-    Returns (features_list, risk_scores) aligned by timestamp.
+    Returns (features_list, risk_scores) for the unit's most recent `limit` assessments, aligned by timestamp
+    and oldest first.
     """
     from backend.db.db_models import RiskAssessment, SensorReading, EnvironmentData, MaintenanceLog, HSEReport
     from sqlalchemy import desc
@@ -629,10 +629,10 @@ def get_aligned_features_and_risk(
         SensorReading, RiskAssessment.sensor_reading_id == SensorReading.id
     ).filter(
         RiskAssessment.unit_id == unit.id
-    ).order_by(RiskAssessment.timestamp.asc()).limit(limit)
+    ).order_by(RiskAssessment.timestamp.desc()).limit(limit)
 
     results = []
-    for ra, sensor in query:
+    for ra, sensor in query.all()[::-1]:
         if sensor is None:
             continue
         row = {

@@ -271,14 +271,16 @@ class QuantilePredictionService:
             engineer = QuantileFeatureEngineer()
             X_list = []
 
-            for i, current_feats in enumerate(features_list):
+            # Each row describes the unit at one reading, including the risk known at that moment; the target is
+            # the risk at the next reading, so the models forecast one step ahead instead of restating the present.
+            for i in range(len(features_list) - 1):
                 hist = risk_scores[:i + 1]
-                sensor_hist = features_list[:i + 1] 
-                feat_vec = engineer.create_features(current_feats, hist, sensor_hist)
+                sensor_hist = features_list[:i + 1]
+                feat_vec = engineer.create_features(features_list[i], hist, sensor_hist)
                 X_list.append(feat_vec)
 
             X = np.array(X_list)
-            y = np.array(risk_scores[:len(X)]) 
+            y = np.array(risk_scores[1:len(X) + 1])
 
             try:
                 quantile_model = QuantileRegressor()
@@ -368,17 +370,28 @@ class QuantilePredictionService:
                 blended_p10 = model_p10
                 blended_p90 = model_p90
 
+            # The band is the wider of two estimates: the models' own quantile gap, and the way the unit's last
+            # readings spread around their median (an empirical 10th to 90th percentile). A band fitted on a few
+            # hundred readings can come out narrower than what the unit has just been doing; this keeps it honest.
+            gap_lo = max(blended_p50 - blended_p10, 0.0)
+            gap_hi = max(blended_p90 - blended_p50, 0.0)
+            recent = np.asarray(risk_scores[-60:], dtype=float)
+            if recent.size >= 10:
+                mid = float(np.median(recent))
+                spread_lo = mid - float(np.percentile(recent, 10))
+                spread_hi = float(np.percentile(recent, 90)) - mid
+            else:
+                spread_lo = spread_hi = 0.0
+            off_lo = max(spread_lo, gap_lo, 0.5)
+            off_hi = max(spread_hi, gap_hi, 0.5)
+
             step_drifts = drift_learner.predict_drift(steps)
             predictions = {'p10': [], 'p50': [], 'p90': []}
             for step in range(1, steps + 1):
                 drift = step_drifts[step - 1] * step
-                p10 = np.clip(blended_p10 + drift * 0.7, 0, 100)
-                p50 = np.clip(blended_p50 + drift * 1.0, 0, 100)
-                p90 = np.clip(blended_p90 + drift * 1.3, 0, 100)
-                if p10 > p50:
-                    p10, p50 = p50, p10
-                if p50 > p90:
-                    p50, p90 = p90, p50
+                p50 = float(np.clip(blended_p50 + drift, 0, 100))
+                p10 = float(np.clip(p50 - off_lo, 0, 100))
+                p90 = float(np.clip(p50 + off_hi, 0, 100))
                 predictions['p10'].append(round(p10, 2))
                 predictions['p50'].append(round(p50, 2))
                 predictions['p90'].append(round(p90, 2))

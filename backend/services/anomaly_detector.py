@@ -135,7 +135,9 @@ class EnsembleAnomalyDetector(BaseEstimator, OutlierMixin):
                 self.thresholds[name] = 0.0
 
         self._fitted = True
-        self.threshold_optimal = np.percentile(self.decision_function(X), (1 - self.contamination) * 100)
+        # decision_function is higher for normal points, so the cut sits at the `contamination` quantile:
+        # about that share of the training data falls below it and is called anomalous.
+        self.threshold_optimal = np.percentile(self.decision_function(X), self.contamination * 100)
         return self
 
     def decision_function(self, X: np.ndarray) -> np.ndarray:
@@ -333,7 +335,7 @@ class AnomalyDetectionService:
 
             prediction = detector.predict(X_scaled)[0]
             anomaly_score_raw = detector.score_samples(X_scaled)[0]
-            anomaly_score = 1.0 - anomaly_score_raw
+            anomaly_score = anomaly_score_raw  # score_samples already returns 1 - normality
             anomaly_score = np.clip(anomaly_score, 0.0, 1.0)
 
             if prediction == -1:
@@ -399,7 +401,7 @@ class AnomalyDetectionService:
                 detector = self._models[unit_name]
                 pred = detector.predict(X_scaled)[0]
                 score_raw = detector.score_samples(X_scaled)[0]
-                anomaly_score = 1.0 - score_raw
+                anomaly_score = float(np.clip(score_raw, 0.0, 1.0))  # score_samples already returns 1 - normality
                 is_anomaly = pred == -1
                 if is_anomaly:
                     if anomaly_score > 0.8:

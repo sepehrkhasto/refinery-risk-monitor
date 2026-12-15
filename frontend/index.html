@@ -1227,7 +1227,7 @@
                 <div class="chart-box"><canvas id="trendChart"></canvas></div>
             </div>
             <div class="card reveal-on-scroll stagger-2">
-                <div class="card-header"><span class="card-icon">🔮</span><h3>Overall Forecast</h3><span class="card-subtitle">P10/P50/P90 · 5-min steps</span></div>
+                <div class="card-header"><span class="card-icon">🔮</span><h3>Overall Forecast</h3><span class="card-subtitle">P10 · P50 · P90</span></div>
                 <div class="chart-box"><canvas id="overallPredChart"></canvas></div>
                 <div id="overall-prediction-text" style="margin-top:0.7rem;font-size:0.8rem;text-align:center;"></div>
             </div>
@@ -1713,7 +1713,7 @@
                 const topPanel = document.getElementById('top-risky-panel');
                 topPanel.innerHTML = topRisky.length ?
                     '<ol style="margin:0;padding-left:1.2rem;">' + topRisky.map(u =>
-                        `<li style="margin-bottom:0.45rem;font-size:0.84rem;">${u.unit_name}: <strong style="font-family:var(--font-mono);">${u.risk_score}</strong> <span class="badge ${u.status}" style="font-size:0.65rem;">${u.status}</span></li>`
+                        `<li style="margin-bottom:0.45rem;font-size:0.84rem;">${u.unit_name}: <strong style="font-family:var(--font-mono);">${Number(u.risk_score).toFixed(1)}</strong> <span class="badge ${u.status}" style="font-size:0.65rem;">${u.status}</span></li>`
                     ).join('') + '</ol>' :
                     '<div class="empty-state"><span class="empty-icon">📭</span>No data available</div>';
 
@@ -1864,11 +1864,12 @@
                 const container = document.getElementById('rca-result');
                 if (!res.top_causes?.length) { container.innerHTML =
                         '<div class="empty-state"><span class="empty-icon">🔬</span>No root cause data</div>'; return; }
-                container.innerHTML = '<ol style="margin:0;padding-left:1.2rem;">' + res.top_causes.map(c =>
-                    `<li style="margin-bottom:0.4rem;">${c.cause} <small style="opacity:0.65;">(weight: ${c.weight})</small></li>`
+                // the classifier's verdict first, so it is in view before the panel scrolls; the weighted ranking below it
+                const verdict = res.predictive_rca ?
+                    `<p style="margin:0 0 0.7rem;padding:0.55rem 0.75rem;background:var(--surface-2);border-radius:11px;">🤖 ML Prediction: <strong>${res.predictive_rca.predicted_cause}</strong> <span style="font-size:0.73rem;opacity:0.75;">(${(res.predictive_rca.confidence*100).toFixed(0)}% conf.)</span></p>` : '';
+                container.innerHTML = verdict + '<ol style="margin:0;padding-left:1.2rem;">' + res.top_causes.map(c =>
+                    `<li style="margin-bottom:0.4rem;">${c.cause} <small style="opacity:0.65;">(weight: ${Number(c.weight).toFixed(2)})</small></li>`
                 ).join('') + '</ol>';
-                if (res.predictive_rca) container.innerHTML +=
-                    `<p style="margin-top:0.7rem;padding:0.55rem 0.75rem;background:var(--surface-2);border-radius:11px;">🤖 ML Prediction: <strong>${res.predictive_rca.predicted_cause}</strong> <span style="font-size:0.73rem;opacity:0.75;">(${(res.predictive_rca.confidence*100).toFixed(0)}% conf.)</span></p>`;
             } catch (e) { showToast(e.message, true); } finally { setBtnLoading('btn-rca', false); }
         };
         window.refreshTrend = async () => {

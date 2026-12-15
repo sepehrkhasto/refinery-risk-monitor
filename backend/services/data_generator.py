@@ -40,8 +40,9 @@ class FirstPrinciplesModel:
         m_dot * self.thermo.cp * T_in
         UA = self.specs.get('ua_value', 50)
         Q_loss = UA * (T_in - ambient_temp)
-        Q_input = heat_input * 1000
-        T_out = T_in + (Q_input - Q_loss) / (m_dot * self.thermo.cp)
+        Q_input = heat_input * 1000                 # kW -> W
+        cp = self.thermo.cp * 1000                  # kJ/(kg·K) -> J/(kg·K), to match Q in W; without it T_out came out near 48,000 °C
+        T_out = T_in + (Q_input - Q_loss) / (m_dot * cp)
         return max(T_out, T_in - 50)
 
     def momentum_balance(self, flow_rate, pressure_in, pipe_diameter=0.3, pipe_length=50):

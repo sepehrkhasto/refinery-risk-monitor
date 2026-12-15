@@ -11,8 +11,10 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 from backend.db.database import Base
 from backend.db.db_models import *
 
-# Read DATABASE_URL from environment or fallback to default
-database_url = os.environ.get("DATABASE_URL", "sqlite:///./refinery_risk.db")
+# The same database the app uses: an exported DATABASE_URL wins, otherwise .env through the app's settings.
+# (Reading only os.environ migrated a local SQLite file while the app, configured in .env, pointed elsewhere.)
+from backend.config import settings
+database_url = os.environ.get("DATABASE_URL") or settings.DATABASE_URL
 
 # Override alembic's sqlalchemy.url
 config = context.config

@@ -39,7 +39,8 @@ def sensor_health(
     db: Session = Depends(get_db),
     user = Depends(get_current_user)  
 ):
-    return {"health_percent": get_sensor_health(db)}
+    # get_sensor_health already returns {"health_percent", "mode", ...}; wrapping it again made the dashboard print [object Object]%
+    return get_sensor_health(db)
 
 
 @router.get("/correlation")

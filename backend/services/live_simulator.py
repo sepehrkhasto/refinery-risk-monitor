@@ -253,7 +253,7 @@ class LiveSimulator:
             health_status = "Degraded"
             drift = random.uniform(0.1, 0.5)
             calibration_days = max(0, calibration_days - 30)
-        elif sensor.vibration > 2.0 or sensor.temperature_out > 200:
+        elif sensor.vibration > 2.0 or sensor.temperature_out > 225:  # normal operation now runs at about 185-210 °C
             health_status = "Caution"
             drift = random.uniform(0.05, 0.2)
         else:
