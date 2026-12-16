@@ -114,10 +114,9 @@ Roles are `operator`, `engineer` and `admin`. Self-registration always creates a
 ## Known limitations
 
 - **Simulated data only**, as described above.
-- **Weak password hashing.** Passwords are stored as a salted single SHA-256, not with a slow hash such as bcrypt or Argon2. `passlib` is listed in `requirements.txt` but is not used.
-- **No rate limiting.** `slowapi` is listed in `requirements.txt` but is not used.
+- **Weak password hashing.** Passwords are stored as a salted single SHA-256, not with a slow hash such as bcrypt or Argon2.
+- **No rate limiting.**
 - **No automated tests.** `tests/` is empty.
-- **`GET /correlation` can fail** with a server error. On the simulated data some sensor columns are constant, which gives `NaN` values that cannot be serialised.
 - **`GET /apriori`** returned no rules on the sample data.
 - **No Docker setup**, and the API address is hard-coded in the frontend.
 - **Retraining.** The auto-trainer retrains daily at 02:00 in-process. There is no model versioning.

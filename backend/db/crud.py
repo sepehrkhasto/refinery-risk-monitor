@@ -324,7 +324,8 @@ def get_correlation_matrix(db: Session, unit_name: Optional[str] = None) -> Opti
         "bearing_temp": [r.bearing_temp or 0 for r in records],
     }
     df = pd.DataFrame(data)
-    corr = df.corr().round(2).to_dict()
+    # A constant column has no defined correlation (NaN, which JSON cannot encode).
+    corr = df.corr().fillna(0).round(2).to_dict()
     return corr
 
 
